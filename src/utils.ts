@@ -26,7 +26,8 @@ export const getTournamentInfluenceses = ({
     for (const player of tps) {
       const pms = getPlayerMatches(player, tms);
       const matchesBefore = matchesBeforeMap[player.id];
-      const k = getRatio(matchesBefore);
+      const ratingBeforeTournament = ratingsMap[player.id];
+      const k = getRatio(matchesBefore, ratingBeforeTournament);
 
       let ratingDifference = 0;
 
@@ -51,15 +52,17 @@ export const getTournamentInfluenceses = ({
         }
       }
 
+      const ratingAfterTournament = ratingBeforeTournament + ratingDifference;
+
       const ti: TournamentInfluence = {
         tournamentId: tournament.id,
         playerId: player.id,
         matchesBefore,
         matchesTournament: pms.length,
         k,
-        ratingBeforeTournament: ratingsMap[player.id],
+        ratingBeforeTournament,
         ratingDifference,
-        ratingAfterTournament: ratingsMap[player.id] + ratingDifference,
+        ratingAfterTournament,
       };
 
       tis.push(ti);
@@ -130,14 +133,15 @@ export const getPlayerMatches = (player: Player, matches: Match[]) => {
 export const getChance = (
   ratingA: number,
   ratingB: number,
-  scale: number
+  scale: number = 400
 ): [number, number] => {
-  const chanceA = 1 / (1 + 10 ** ((ratingA - ratingB) / scale));
+  const chanceA = 1 / (1 + 10 ** ((ratingB - ratingA) / scale));
   return [chanceA, 1 - chanceA];
 };
 
-export const getRatio = (matchesNumber: number) => {
+export const getRatio = (matchesNumber: number, rating: number) => {
   if (matchesNumber <= 30) return 30;
   if (matchesNumber <= 100) return 20;
+  if (rating < 2400) return 20;
   return 10;
 };
